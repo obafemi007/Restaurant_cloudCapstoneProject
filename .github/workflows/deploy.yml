@@ -1,5 +1,9 @@
 name: Deploy NewsBlog to EC2
 
+# Force all JavaScript actions to run on Node.js 24
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 on:
   push:
     branches:
@@ -10,25 +14,44 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v3
+      # Step 1: Checkout repository
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        with:
+          persist-credentials: false
 
-    - name: Copy files to EC2
-      uses: appleboy/scp-action@v0.1.6
-      with:
-        host: ${{ secrets.EC2_HOST }}
-        username: ubuntu
-        key: ${{ secrets.EC2_KEY }}
-        port: 22
-        source: "website/*,scripts/deploy.sh"
-        target: "/home/ubuntu/"
+      # Step 2: Copy website files and deploy script to EC2
+      - name: Copy website and scripts to EC2
+        uses: appleboy/scp-action@v0.1.6
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_KEY }}
+          port: 22
+          source: "website/*,scripts/deploy.sh"
+          target: "/home/ubuntu/"
 
-    - name: Run deploy script
-      uses: appleboy/ssh-action@v0.1.6
-      with:
-        host: ${{ secrets.EC2_HOST }}
-        username: ubuntu
-        key: ${{ secrets.EC2_KEY }}
-        script: |
-          chmod +x /home/ubuntu/scripts/deploy.sh
-          /home/ubuntu/scripts/deploy.sh
+      # Step 3: Run deploy.sh on EC2
+      - name: Execute deploy script on EC2
+        uses: appleboy/ssh-action@v0.1.6
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_KEY }}
+          port: 22
+          script: |
+            echo "Making deploy.sh executable and running it..."
+            chmod +x /home/ubuntu/scripts/deploy.sh
+            /home/ubuntu/scripts/deploy.sh
+
+      # Step 4: Optional health check - verify NGINX is running
+      - name: Verify NGINX status
+        uses: appleboy/ssh-action@v0.1.6
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_KEY }}
+          port: 22
+          script: |
+            echo "Checking NGINX service status..."
+            systemctl status nginx --no-pager
