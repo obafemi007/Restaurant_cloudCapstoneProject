@@ -61,4 +61,4 @@ sudo systemctl restart nginx
 sudo systemctl enable nginx
 
 echo "Deployment completed successfully!"
-echo "Open your site here: http://13.60.60.195"
+echo  "Open your site using your EC2 Public IP"
